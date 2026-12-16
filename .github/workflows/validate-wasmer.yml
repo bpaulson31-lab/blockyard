@@ -1,0 +1,41 @@
+name: Validate Wasmer build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  VITE_GAME_SERVER: wss://play.blockyard.gg
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Verify the browser build and online server setting
+        run: |
+          test -s dist/index.html
+          test -s dist/assets/voxel_engine_bg-*.wasm
+          grep -q 'blockyard-host' dist/index.html
+          grep -q 'wss://play.blockyard.gg' dist/index.html
+          echo "PASS: browser site, WebAssembly engine and multiplayer server setting are built."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blockyard-wasmer-site
+          path: dist/
+          retention-days: 7

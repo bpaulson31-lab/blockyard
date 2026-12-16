@@ -27,6 +27,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Validate the Anybuild deployment plan
+        run: |
+          curl -fsSL https://anybuild.run/install | sh
+          . "$HOME/.anybuild/env"
+          anybuild plan --out /tmp/wasmer-plan.json
+          test -s /tmp/wasmer-plan.json
       - name: Verify the browser build and online server setting
         run: |
           test -s dist/index.html
